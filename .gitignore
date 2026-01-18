@@ -1,1 +1,6 @@
-node_modules<br>dist<br>.env<br>.env.local<br>.DS_Store<br>*.log
+node_modules
+dist
+.env
+.env.local
+.DS_Store
+*.log
