@@ -89,8 +89,8 @@ npm run build
 ## Admin Access
 
 Default admin credentials:
-- Username: `alex`
-- Password: `alex`
+- Username: ``
+- Password: ``
 
 Access admin login from the footer.
 
