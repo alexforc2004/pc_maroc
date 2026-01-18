@@ -103,7 +103,49 @@ export const translations = {
     passwordMinLength: 'Password must be at least 6 characters',
     emailClientNotice: 'Clicking "Send Request" will open your email client with a pre-filled message to gptworm9@gmail.com',
     productNotFound: 'Product not found',
-    backToProducts: 'Back to Products'
+    backToProducts: 'Back to Products',
+    
+    // Profile
+    profile: 'Profile',
+    myProfile: 'My Profile',
+    editProfile: 'Edit Profile',
+    changeProfilePicture: 'Change Profile Picture',
+    updateProfile: 'Update Profile',
+    profileUpdated: 'Profile updated successfully',
+    name: 'Name',
+    
+    // Comments
+    comments: 'Comments',
+    writeComment: 'Write a comment',
+    postComment: 'Post',
+    reply: 'Reply',
+    replies: 'Replies',
+    noComments: 'No comments',
+    commentSubmitted: 'Comment submitted for moderation',
+    replySubmitted: 'Reply submitted for moderation',
+    loginToComment: 'Please login to comment',
+    mentionUser: 'Mention a user with @',
+    mentionAdminHint: 'to mention admin',
+    useAtAdminToMention: 'Use @admin to mention the administrator',
+    or: 'or',
+    tip: 'Tip',
+    
+    // Admin Moderation
+    commentModeration: 'Comment Moderation',
+    adminNotifications: 'Admin Notifications',
+    pendingComments: 'Pending Comments',
+    approvedComments: 'Approved Comments',
+    rejectedComments: 'Rejected Comments',
+    approve: 'Approve',
+    reject: 'Reject',
+    commentApproved: 'Comment approved',
+    commentRejected: 'Comment rejected',
+    replyToMention: 'Reply to Mention',
+    sendReply: 'Send Reply',
+    replySent: 'Reply sent',
+    noNotifications: 'No notifications',
+    unreadNotifications: 'Unread Notifications',
+    markAsRead: 'Mark as Read'
   },
   fr: {
     // Navigation
@@ -211,7 +253,49 @@ export const translations = {
     passwordMinLength: 'Le mot de passe doit contenir au moins 6 caractères',
     emailClientNotice: 'En cliquant sur "Envoyer la demande", votre client email s\'ouvrira avec un message pré-rempli destiné à gptworm9@gmail.com',
     productNotFound: 'Produit non trouvé',
-    backToProducts: 'Retour aux produits'
+    backToProducts: 'Retour aux produits',
+    
+    // Profile
+    profile: 'Profil',
+    myProfile: 'Mon Profil',
+    editProfile: 'Modifier le Profil',
+    changeProfilePicture: 'Changer la Photo de Profil',
+    updateProfile: 'Mettre à Jour le Profil',
+    profileUpdated: 'Profil mis à jour avec succès',
+    name: 'Nom',
+    
+    // Comments
+    comments: 'Commentaires',
+    writeComment: 'Écrire un commentaire',
+    postComment: 'Publier',
+    reply: 'Répondre',
+    replies: 'Réponses',
+    noComments: 'Aucun commentaire',
+    commentSubmitted: 'Commentaire soumis pour modération',
+    replySubmitted: 'Réponse soumise pour modération',
+    loginToComment: 'Veuillez vous connecter pour commenter',
+    mentionUser: 'Mentionner un utilisateur avec @',
+    mentionAdminHint: 'pour mentionner l\'admin',
+    useAtAdminToMention: 'Utilisez @admin pour mentionner l\'administrateur',
+    or: 'ou',
+    tip: 'Astuce',
+    
+    // Admin Moderation
+    commentModeration: 'Modération des Commentaires',
+    adminNotifications: 'Notifications Admin',
+    pendingComments: 'Commentaires en Attente',
+    approvedComments: 'Commentaires Approuvés',
+    rejectedComments: 'Commentaires Rejetés',
+    approve: 'Approuver',
+    reject: 'Rejeter',
+    commentApproved: 'Commentaire approuvé',
+    commentRejected: 'Commentaire rejeté',
+    replyToMention: 'Répondre à la Mention',
+    sendReply: 'Envoyer la Réponse',
+    replySent: 'Réponse envoyée',
+    noNotifications: 'Aucune notification',
+    unreadNotifications: 'Notifications Non Lues',
+    markAsRead: 'Marquer comme Lu'
   },
   ar: {
     // Navigation
@@ -319,7 +403,49 @@ export const translations = {
     passwordMinLength: 'يجب أن تحتوي كلمة المرور على 6 أحرف على الأقل',
     emailClientNotice: 'بالنقر على "إرسال الطلب"، سيتم فتح عميل البريد الإلكتروني الخاص بك مع رسالة مملوءة مسبقًا إلى gptworm9@gmail.com',
     productNotFound: 'المنتج غير موجود',
-    backToProducts: 'العودة إلى المنتجات'
+    backToProducts: 'العودة إلى المنتجات',
+    
+    // Profile
+    profile: 'الملف الشخصي',
+    myProfile: 'ملفي الشخصي',
+    editProfile: 'تعديل الملف الشخصي',
+    changeProfilePicture: 'تغيير صورة الملف الشخصي',
+    updateProfile: 'تحديث الملف الشخصي',
+    profileUpdated: 'تم تحديث الملف الشخصي بنجاح',
+    name: 'الاسم',
+    
+    // Comments
+    comments: 'التعليقات',
+    writeComment: 'اكتب تعليقًا',
+    postComment: 'نشر',
+    reply: 'رد',
+    replies: 'الردود',
+    noComments: 'لا توجد تعليقات',
+    commentSubmitted: 'تم إرسال التعليق للمراجعة',
+    replySubmitted: 'تم إرسال الرد للمراجعة',
+    loginToComment: 'يرجى تسجيل الدخول للتعليق',
+    mentionUser: 'اذكر مستخدمًا باستخدام @',
+    mentionAdminHint: 'لذكر المسؤول',
+    useAtAdminToMention: 'استخدم @admin لذكر المسؤول',
+    or: 'أو',
+    tip: 'نصيحة',
+    
+    // Admin Moderation
+    commentModeration: 'مراجعة التعليقات',
+    adminNotifications: 'إشعارات المسؤول',
+    pendingComments: 'التعليقات المعلقة',
+    approvedComments: 'التعليقات المعتمدة',
+    rejectedComments: 'التعليقات المرفوضة',
+    approve: 'الموافقة',
+    reject: 'الرفض',
+    commentApproved: 'تمت الموافقة على التعليق',
+    commentRejected: 'تم رفض التعليق',
+    replyToMention: 'الرد على الإشارة',
+    sendReply: 'إرسال الرد',
+    replySent: 'تم إرسال الرد',
+    noNotifications: 'لا توجد إشعارات',
+    unreadNotifications: 'الإشعارات غير المقروءة',
+    markAsRead: 'تمييز كمقروء'
   }
 };
 

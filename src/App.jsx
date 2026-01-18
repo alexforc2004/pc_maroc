@@ -13,6 +13,7 @@ import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ContactPage from './pages/ContactPage';
 import AdminDashboard from './pages/AdminDashboard';
+import UserProfilePage from './pages/UserProfilePage';
 import { useApp } from './hooks/useApp';
 import './App.css';
 
@@ -63,6 +64,7 @@ const AppContent = () => {
       case 'login': return <LoginPage />;
       case 'register': return <RegisterPage />;
       case 'contact': return <ContactPage />;
+      case 'profile': return <UserProfilePage />;
       case 'admin': return isAdmin ? <AdminDashboard /> : <HomePage />;
       default: return <HomePage />;
     }

@@ -1,8 +1,30 @@
+import { useState } from 'react';
 import { useApp } from '../hooks/useApp';
 import ProductCard from '../components/ProductCard';
 
 const ProductDetailPage = () => {
-  const { products, categories, selectedProductId, user, addToCart, wishlist, addToWishlist, removeFromWishlist, setCurrentPage, t, formatPrice } = useApp();
+  const { 
+    products, 
+    categories, 
+    selectedProductId, 
+    user, 
+    addToCart, 
+    wishlist, 
+    addToWishlist, 
+    removeFromWishlist, 
+    setCurrentPage, 
+    t, 
+    formatPrice,
+    comments,
+    userProfiles,
+    addComment,
+    replyToComment,
+    language
+  } = useApp();
+  
+  const [commentText, setCommentText] = useState('');
+  const [replyTexts, setReplyTexts] = useState({});
+  const [showReplyBox, setShowReplyBox] = useState(null);
   const product = products.find(p => p.id === selectedProductId);
 
   if (!product) {
@@ -25,6 +47,53 @@ const ProductDetailPage = () => {
   const relatedProducts = products
     .filter(p => p.category === product.category && p.id !== product.id)
     .slice(0, 4);
+
+  // Get approved comments for this product
+  const productComments = comments
+    .filter(c => c.productId === product.id && c.status === 'approved' && !c.parentCommentId)
+    .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+  const handleCommentSubmit = (e) => {
+    e.preventDefault();
+    if (!commentText.trim()) return;
+    if (addComment(product.id, commentText.trim())) {
+      setCommentText('');
+    }
+  };
+
+  const handleReplySubmit = (parentCommentId) => {
+    const replyText = replyTexts[parentCommentId];
+    if (!replyText || !replyText.trim()) return;
+    if (replyToComment(parentCommentId, replyText.trim())) {
+      setReplyTexts({ ...replyTexts, [parentCommentId]: '' });
+      setShowReplyBox(null);
+    }
+  };
+
+  const formatMentions = (text) => {
+    const parts = text.split(/(@\w+)/g);
+    return parts.map((part, index) => {
+      if (part.startsWith('@')) {
+        return (
+          <span key={index} className="text-[#00ff88] font-semibold">
+            {part}
+          </span>
+        );
+      }
+      return part;
+    });
+  };
+
+  const formatDate = (timestamp) => {
+    const date = new Date(timestamp);
+    return date.toLocaleDateString(language === 'ar' ? 'ar' : language === 'fr' ? 'fr' : 'en', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
 
   return (
     <div className="min-h-full py-8 px-4 fade-in">
@@ -99,6 +168,175 @@ const ProductDetailPage = () => {
             </div>
           </div>
         </div>
+        {/* Comments Section */}
+        <div className="mt-16">
+          <h2 className="font-orbitron text-2xl font-bold mb-8">
+            <span className="text-white">{t('comments')}</span>
+          </h2>
+
+          {/* Comment Form */}
+          {user ? (
+            <div className="gradient-border rounded-2xl p-6 mb-8">
+              <form onSubmit={handleCommentSubmit} className="space-y-4">
+                <textarea
+                  value={commentText}
+                  onChange={(e) => setCommentText(e.target.value)}
+                  placeholder={t('writeComment')}
+                  rows="3"
+                  className="w-full px-4 py-3 bg-[#1a1a2e] border border-[#00ff88]/30 rounded-xl focus:outline-none focus:border-[#00ff88] text-white placeholder-gray-500 resize-none"
+                />
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <div className="flex items-center gap-2">
+                    <p className="text-gray-400 text-sm">{t('mentionUser')}</p>
+                    <span className="text-[#00ff88] text-sm font-semibold">@admin</span>
+                    <span className="text-gray-500 text-xs">({t('mentionAdminHint')})</span>
+                  </div>
+                  <button
+                    type="submit"
+                    className="px-6 py-2 cyber-button text-[#0a0a1a] rounded-lg font-bold"
+                  >
+                    {t('postComment')}
+                  </button>
+                </div>
+              </form>
+            </div>
+          ) : (
+            <div className="gradient-border rounded-2xl p-6 mb-8 text-center">
+              <p className="text-gray-400 mb-4">{t('loginToComment')}</p>
+              <button
+                onClick={() => setCurrentPage('login')}
+                className="px-6 py-2 cyber-button text-[#0a0a1a] rounded-lg font-bold"
+              >
+                {t('login')}
+              </button>
+            </div>
+          )}
+
+          {/* Comments List */}
+          {productComments.length === 0 ? (
+            <div className="gradient-border rounded-2xl p-8 text-center">
+              <p className="text-gray-400">{t('noComments')}</p>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {productComments.map(comment => {
+                const profile = userProfiles[comment.userId];
+                const commentReplies = (comment.replies || []).filter(r => r.status === 'approved');
+                
+                return (
+                  <div key={comment.id} className="gradient-border rounded-2xl p-6">
+                    <div className="flex items-start gap-4 mb-4">
+                      <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-[#00ff88]/30 bg-[#1a1a2e] flex items-center justify-center flex-shrink-0">
+                        {comment.userProfilePicture ? (
+                          <img
+                            src={comment.userProfilePicture}
+                            alt={comment.userName}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-xl font-bold text-[#00ff88]">
+                            {comment.userName.charAt(0).toUpperCase()}
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-2">
+                          <h4 className="font-bold text-white">{comment.userName}</h4>
+                          <span className="text-gray-400 text-sm">{formatDate(comment.timestamp)}</span>
+                        </div>
+                        <p className="text-gray-300 whitespace-pre-wrap">{formatMentions(comment.text)}</p>
+                        {user && (
+                          <button
+                            onClick={() => setShowReplyBox(showReplyBox === comment.id ? null : comment.id)}
+                            className="mt-3 text-[#00ff88] hover:text-[#00d4ff] text-sm font-medium"
+                          >
+                            {t('reply')}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Reply Form */}
+                    {showReplyBox === comment.id && user && (
+                      <div className="ml-16 mt-4 p-4 bg-[#1a1a2e] rounded-xl">
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            handleReplySubmit(comment.id);
+                          }}
+                          className="space-y-3"
+                        >
+                          <textarea
+                            value={replyTexts[comment.id] || ''}
+                            onChange={(e) => setReplyTexts({ ...replyTexts, [comment.id]: e.target.value })}
+                            placeholder={`${t('reply')} @${comment.userName} ${t('or')} @admin`}
+                            rows="2"
+                            className="w-full px-4 py-2 bg-[#0a0a1a] border border-[#00ff88]/30 rounded-lg focus:outline-none focus:border-[#00ff88] text-white placeholder-gray-500 resize-none text-sm"
+                          />
+                          <p className="text-gray-500 text-xs mt-1">
+                            {t('tip')}: {t('useAtAdminToMention')}
+                          </p>
+                          <div className="flex gap-2">
+                            <button
+                              type="submit"
+                              className="px-4 py-1.5 bg-[#00ff88] text-[#0a0a1a] rounded-lg font-bold text-sm hover:bg-[#00d4ff] transition-colors"
+                            >
+                              {t('postComment')}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowReplyBox(null);
+                                setReplyTexts({ ...replyTexts, [comment.id]: '' });
+                              }}
+                              className="px-4 py-1.5 bg-gray-700 text-white rounded-lg font-bold text-sm hover:bg-gray-600 transition-colors"
+                            >
+                              {t('cancel')}
+                            </button>
+                          </div>
+                        </form>
+                      </div>
+                    )}
+
+                    {/* Replies */}
+                    {commentReplies.length > 0 && (
+                      <div className="ml-16 mt-4 space-y-4">
+                        {commentReplies.map(reply => {
+                          const replyProfile = userProfiles[reply.userId];
+                          return (
+                            <div key={reply.id} className="flex items-start gap-3 p-4 bg-[#1a1a2e] rounded-xl">
+                              <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-[#00ff88]/30 bg-[#0a0a1a] flex items-center justify-center flex-shrink-0">
+                                {reply.userProfilePicture ? (
+                                  <img
+                                    src={reply.userProfilePicture}
+                                    alt={reply.userName}
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  <div className="w-full h-full flex items-center justify-center text-lg font-bold text-[#00ff88]">
+                                    {reply.userName.charAt(0).toUpperCase()}
+                                  </div>
+                                )}
+                              </div>
+                              <div className="flex-1">
+                                <div className="flex items-center gap-2 mb-1">
+                                  <h5 className="font-semibold text-white text-sm">{reply.userName}</h5>
+                                  <span className="text-gray-400 text-xs">{formatDate(reply.timestamp)}</span>
+                                </div>
+                                <p className="text-gray-300 text-sm whitespace-pre-wrap">{formatMentions(reply.text)}</p>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
         {/* Related Products */}
         {relatedProducts.length > 0 && (
           <div className="mt-16">

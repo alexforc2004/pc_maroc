@@ -2,8 +2,25 @@ import { useState } from 'react';
 import { useApp } from '../hooks/useApp';
 
 const AdminDashboard = () => {
-  const { products, categories, addProduct, updateProduct, deleteProduct, addCategory, showNotification, analytics } = useApp();
+  const { 
+    products, 
+    categories, 
+    addProduct, 
+    updateProduct, 
+    deleteProduct, 
+    addCategory, 
+    showNotification, 
+    analytics,
+    comments,
+    adminNotifications,
+    approveComment,
+    rejectComment,
+    replyToMention,
+    markNotificationAsRead,
+    t
+  } = useApp();
   const [activeTab, setActiveTab] = useState('stats');
+  const [replyText, setReplyText] = useState({});
   const [editingProduct, setEditingProduct] = useState(null);
 
   // Add Product Form State
@@ -197,7 +214,32 @@ const AdminDashboard = () => {
                 : 'bg-[#1a1a2e] text-gray-300 hover:bg-[#00ff88]/20'
             }`}
           >
-            Ajouter Catégorie
+            {t('addCategory')}
+          </button>
+          <button
+            onClick={() => { setActiveTab('moderation'); setEditingProduct(null); }}
+            className={`px-6 py-3 rounded-xl font-bold transition-all ${
+              activeTab === 'moderation' 
+                ? 'bg-[#00ff88] text-[#0a0a1a]' 
+                : 'bg-[#1a1a2e] text-gray-300 hover:bg-[#00ff88]/20'
+            }`}
+          >
+            {t('commentModeration')}
+          </button>
+          <button
+            onClick={() => { setActiveTab('notifications'); setEditingProduct(null); }}
+            className={`px-6 py-3 rounded-xl font-bold transition-all relative ${
+              activeTab === 'notifications' 
+                ? 'bg-[#00ff88] text-[#0a0a1a]' 
+                : 'bg-[#1a1a2e] text-gray-300 hover:bg-[#00ff88]/20'
+            }`}
+          >
+            {t('adminNotifications')}
+            {adminNotifications.filter(n => !n.read).length > 0 && (
+              <span className="absolute -top-1 -right-1 w-5 h-5 bg-[#ff6b6b] rounded-full text-xs flex items-center justify-center font-bold">
+                {adminNotifications.filter(n => !n.read).length}
+              </span>
+            )}
           </button>
         </div>
 
@@ -631,6 +673,221 @@ const AdminDashboard = () => {
                 </button>
               </form>
             </div>
+          </div>
+        )}
+
+        {/* Comment Moderation Tab */}
+        {activeTab === 'moderation' && (
+          <div className="space-y-8">
+            <h2 className="font-orbitron text-2xl font-bold mb-6 text-[#00ff88] text-center">
+              {t('commentModeration')}
+            </h2>
+
+            {/* Pending Comments */}
+            <div>
+              <h3 className="font-bold text-xl mb-4 text-white">{t('pendingComments')}</h3>
+              {(() => {
+                // Flatten comments to include nested replies
+                const flattenComments = (commentList) => {
+                  const flat = [];
+                  commentList.forEach(comment => {
+                    if (comment.status === 'pending') {
+                      flat.push(comment);
+                    }
+                    if (comment.replies && comment.replies.length > 0) {
+                      flat.push(...flattenComments(comment.replies));
+                    }
+                  });
+                  return flat;
+                };
+                const pendingComments = flattenComments(comments);
+                
+                if (pendingComments.length === 0) {
+                  return (
+                    <div className="gradient-border rounded-xl p-8 text-center">
+                      <p className="text-gray-400">{t('noComments')}</p>
+                    </div>
+                  );
+                }
+                
+                return (
+                  <div className="space-y-4">
+                    {pendingComments.map(comment => {
+                      const product = products.find(p => p.id === comment.productId);
+                      return (
+                        <div key={comment.id} className="gradient-border rounded-xl p-6">
+                          <div className="flex items-start gap-4 mb-4">
+                            <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-[#00ff88]/30 bg-[#1a1a2e] flex items-center justify-center flex-shrink-0">
+                              {comment.userProfilePicture ? (
+                                <img src={comment.userProfilePicture} alt={comment.userName} className="w-full h-full object-cover" />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center text-xl font-bold text-[#00ff88]">
+                                  {comment.userName.charAt(0).toUpperCase()}
+                                </div>
+                              )}
+                            </div>
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2 mb-2">
+                                <h4 className="font-bold text-white">{comment.userName}</h4>
+                                <span className="text-gray-400 text-sm">on {product?.title || 'Product'}</span>
+                                {comment.parentCommentId && (
+                                  <span className="px-2 py-1 bg-[#00d4ff]/20 text-[#00d4ff] text-xs rounded-full">Reply</span>
+                                )}
+                              </div>
+                              <p className="text-gray-300 mb-2">{comment.text}</p>
+                              <div className="flex gap-2">
+                                <button
+                                  onClick={() => approveComment(comment.id)}
+                                  className="px-4 py-2 bg-[#00ff88] text-[#0a0a1a] rounded-lg font-bold hover:bg-[#00d4ff] transition-colors"
+                                >
+                                  {t('approve')}
+                                </button>
+                                <button
+                                  onClick={() => rejectComment(comment.id)}
+                                  className="px-4 py-2 bg-[#ff6b6b] text-white rounded-lg font-bold hover:bg-[#ff5252] transition-colors"
+                                >
+                                  {t('reject')}
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+            </div>
+
+            {/* Approved Comments */}
+            <div>
+              <h3 className="font-bold text-xl mb-4 text-white">{t('approvedComments')}</h3>
+              {comments.filter(c => c.status === 'approved').length === 0 ? (
+                <div className="gradient-border rounded-xl p-8 text-center">
+                  <p className="text-gray-400">{t('noComments')}</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {comments
+                    .filter(c => c.status === 'approved')
+                    .slice(0, 10)
+                    .map(comment => {
+                      const product = products.find(p => p.id === comment.productId);
+                      return (
+                        <div key={comment.id} className="gradient-border rounded-xl p-4 bg-[#00ff88]/10">
+                          <div className="flex items-start gap-4">
+                            <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-[#00ff88]/30 bg-[#1a1a2e] flex items-center justify-center flex-shrink-0">
+                              {comment.userProfilePicture ? (
+                                <img src={comment.userProfilePicture} alt={comment.userName} className="w-full h-full object-cover" />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center text-lg font-bold text-[#00ff88]">
+                                  {comment.userName.charAt(0).toUpperCase()}
+                                </div>
+                              )}
+                            </div>
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2 mb-1">
+                                <h5 className="font-semibold text-white text-sm">{comment.userName}</h5>
+                                <span className="text-gray-400 text-xs">on {product?.title || 'Product'}</span>
+                              </div>
+                              <p className="text-gray-300 text-sm">{comment.text}</p>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Admin Notifications Tab */}
+        {activeTab === 'notifications' && (
+          <div className="space-y-8">
+            <h2 className="font-orbitron text-2xl font-bold mb-6 text-[#00ff88] text-center">
+              {t('adminNotifications')}
+            </h2>
+
+            {adminNotifications.length === 0 ? (
+              <div className="gradient-border rounded-xl p-8 text-center">
+                <p className="text-gray-400">{t('noNotifications')}</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {adminNotifications
+                  .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+                  .map(notification => {
+                    const product = products.find(p => p.id === notification.productId);
+                    return (
+                      <div
+                        key={notification.id}
+                        className={`gradient-border rounded-xl p-6 ${!notification.read ? 'bg-[#00ff88]/10' : ''}`}
+                      >
+                        <div className="flex items-start gap-4">
+                          <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-[#00ff88]/30 bg-[#1a1a2e] flex items-center justify-center flex-shrink-0">
+                            <div className="w-full h-full flex items-center justify-center text-xl font-bold text-[#00ff88]">
+                              @
+                            </div>
+                          </div>
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-2">
+                              <h4 className="font-bold text-white">{notification.userName}</h4>
+                              <span className="text-gray-400 text-sm">mentioned you on {product?.title || 'Product'}</span>
+                              {!notification.read && (
+                                <span className="px-2 py-1 bg-[#00ff88] text-[#0a0a1a] text-xs rounded-full font-bold">
+                                  {t('unreadNotifications')}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-gray-300 mb-4">{notification.text}</p>
+                            
+                            {/* Reply Form */}
+                            <div className="mt-4 p-4 bg-[#1a1a2e] rounded-xl">
+                              <form
+                                onSubmit={(e) => {
+                                  e.preventDefault();
+                                  const reply = replyText[notification.id];
+                                  if (reply && reply.trim()) {
+                                    replyToMention(notification.id, reply.trim());
+                                    setReplyText({ ...replyText, [notification.id]: '' });
+                                  }
+                                }}
+                                className="space-y-3"
+                              >
+                                <textarea
+                                  value={replyText[notification.id] || ''}
+                                  onChange={(e) => setReplyText({ ...replyText, [notification.id]: e.target.value })}
+                                  placeholder={t('replyToMention')}
+                                  rows="2"
+                                  className="w-full px-4 py-2 bg-[#0a0a1a] border border-[#00ff88]/30 rounded-lg focus:outline-none focus:border-[#00ff88] text-white placeholder-gray-500 resize-none"
+                                />
+                                <div className="flex gap-2">
+                                  <button
+                                    type="submit"
+                                    className="px-4 py-2 bg-[#00ff88] text-[#0a0a1a] rounded-lg font-bold hover:bg-[#00d4ff] transition-colors"
+                                  >
+                                    {t('sendReply')}
+                                  </button>
+                                  {!notification.read && (
+                                    <button
+                                      type="button"
+                                      onClick={() => markNotificationAsRead(notification.id)}
+                                      className="px-4 py-2 bg-gray-700 text-white rounded-lg font-bold hover:bg-gray-600 transition-colors"
+                                    >
+                                      {t('markAsRead')}
+                                    </button>
+                                  )}
+                                </div>
+                              </form>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+            )}
           </div>
         )}
       </div>

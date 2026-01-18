@@ -4,9 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PC Gamer Shop - E-commerce React</title>
-  <script src="/_sdk/element_sdk.js" defer></script>
+  <!-- SDK scripts - optional, will fail silently if files don't exist -->
+  <script src="/_sdk/element_sdk.js" defer onerror="this.onerror=null;"></script>
   <style>@view-transition { navigation: auto; }</style>
-  <script src="/_sdk/data_sdk.js" type="text/javascript" defer></script>
+  <script src="/_sdk/data_sdk.js" type="text/javascript" defer onerror="this.onerror=null;"></script>
 </head>
 <body class="h-full overflow-auto">
   <div id="root" class="h-full w-full"></div>

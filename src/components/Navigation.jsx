@@ -16,6 +16,7 @@ const Navigation = () => {
     showWishlist, 
     setShowWishlist, 
     config,
+    userProfiles,
     t
   } = useApp();
 
@@ -27,6 +28,7 @@ const Navigation = () => {
 
   if (user && !isAdmin) {
     navLinks.push({ id: 'wishlist', label: t('favorites'), icon: '' });
+    navLinks.push({ id: 'profile', label: t('profile'), icon: '' });
   }
 
   return (
@@ -96,6 +98,22 @@ const Navigation = () => {
             )}
             {user ? (
               <div className="flex items-center gap-3">
+                <button
+                  onClick={() => setCurrentPage('profile')}
+                  className="relative w-10 h-10 rounded-full overflow-hidden border-2 border-[#00ff88]/30 bg-[#1a1a2e] flex items-center justify-center hover:border-[#00ff88] transition-colors"
+                >
+                  {userProfiles?.[user.email]?.profilePicture ? (
+                    <img
+                      src={userProfiles[user.email].profilePicture}
+                      alt={user.name || user.email}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-lg font-bold text-[#00ff88]">
+                      {(user.name || user.email || 'U').charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                </button>
                 <span className="text-sm text-gray-400 hidden sm:block">{user.name || user.email}</span>
                 <button
                   onClick={logout}

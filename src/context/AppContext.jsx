@@ -29,6 +29,9 @@ export const AppProvider = ({ children }) => {
   const [products, setProducts] = useState(() => loadFromStorage('pc-gamer-products', INITIAL_PRODUCTS));
   const [categories, setCategories] = useState(() => loadFromStorage('pc-gamer-categories', INITIAL_CATEGORIES));
   const [registeredUsers, setRegisteredUsers] = useState(() => loadFromStorage('pc-gamer-users', []));
+  const [userProfiles, setUserProfiles] = useState(() => loadFromStorage('pc-gamer-user-profiles', {}));
+  const [comments, setComments] = useState(() => loadFromStorage('pc-gamer-comments', []));
+  const [adminNotifications, setAdminNotifications] = useState(() => loadFromStorage('pc-gamer-admin-notifications', []));
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedProductId, setSelectedProductId] = useState(null);
   const [cart, setCart] = useState([]);
@@ -120,7 +123,7 @@ export const AppProvider = ({ children }) => {
     // Check if email already exists
     const existingUser = registeredUsers.find(u => u.email === userData.email);
     if (existingUser) {
-      showNotification('Cet email est déjà utilisé!', 'error');
+      showNotification(translations[language]?.emailExists || 'Cet email est déjà utilisé!', 'error');
       return false;
     }
     
@@ -135,30 +138,56 @@ export const AppProvider = ({ children }) => {
     setRegisteredUsers(updatedUsers);
     saveToStorage('pc-gamer-users', updatedUsers);
     
+    // Initialize user profile
+    const updatedProfiles = {
+      ...userProfiles,
+      [userData.email]: {
+        name: userData.name,
+        profilePicture: null,
+        email: userData.email
+      }
+    };
+    setUserProfiles(updatedProfiles);
+    saveToStorage('pc-gamer-user-profiles', updatedProfiles);
+    
     // Auto login after registration
     const userSession = { name: userData.name, email: userData.email };
     setUser(userSession);
     saveToStorage('pc-gamer-user-session', userSession);
-    showNotification('Compte créé avec succès!', 'success');
+    showNotification(translations[language]?.registrationSuccess || 'Compte créé avec succès!', 'success');
     return true;
-  }, [registeredUsers, showNotification]);
+  }, [registeredUsers, userProfiles, showNotification, language]);
 
   const login = useCallback((email, password) => {
     // Find user by email
     const foundUser = registeredUsers.find(u => u.email === email && u.password === password);
     
     if (!foundUser) {
-      showNotification('Email ou mot de passe incorrect!', 'error');
+      showNotification(translations[language]?.invalidCredentials || 'Email ou mot de passe incorrect!', 'error');
       return false;
+    }
+    
+    // Initialize profile if doesn't exist
+    if (!userProfiles[email]) {
+      const updatedProfiles = {
+        ...userProfiles,
+        [email]: {
+          name: foundUser.name,
+          profilePicture: null,
+          email: email
+        }
+      };
+      setUserProfiles(updatedProfiles);
+      saveToStorage('pc-gamer-user-profiles', updatedProfiles);
     }
     
     // Login successful
     const userData = { name: foundUser.name, email: foundUser.email };
     setUser(userData);
     saveToStorage('pc-gamer-user-session', userData);
-    showNotification('Connexion réussie!', 'success');
+    showNotification(translations[language]?.loginSuccess || 'Connexion réussie!', 'success');
     return true;
-  }, [registeredUsers, showNotification]);
+  }, [registeredUsers, userProfiles, showNotification, language]);
 
   const logout = useCallback(() => {
     // Only log out user, keep admin session if active
@@ -253,6 +282,21 @@ export const AppProvider = ({ children }) => {
   useEffect(() => {
     saveToStorage('pc-gamer-users', registeredUsers);
   }, [registeredUsers]);
+
+  // Save user profiles to localStorage whenever they change
+  useEffect(() => {
+    saveToStorage('pc-gamer-user-profiles', userProfiles);
+  }, [userProfiles]);
+
+  // Save comments to localStorage whenever they change
+  useEffect(() => {
+    saveToStorage('pc-gamer-comments', comments);
+  }, [comments]);
+
+  // Save admin notifications to localStorage whenever they change
+  useEffect(() => {
+    saveToStorage('pc-gamer-admin-notifications', adminNotifications);
+  }, [adminNotifications]);
 
   // Track page visit on mount
   useEffect(() => {
@@ -393,6 +437,226 @@ export const AppProvider = ({ children }) => {
     });
   }, []);
 
+  // Comment functions
+  const addComment = useCallback((productId, text) => {
+    if (!user) {
+      showNotification(translations[language]?.loginRequired || 'Veuillez vous connecter pour commenter', 'error');
+      return false;
+    }
+
+    // Extract mentions from text (@username)
+    const mentionRegex = /@(\w+)/g;
+    const mentions = [];
+    let match;
+    while ((match = mentionRegex.exec(text)) !== null) {
+      mentions.push(match[1].toLowerCase());
+    }
+
+    // Check if admin is mentioned
+    const adminMentioned = mentions.some(m => m === 'admin' || m === 'administrator');
+
+    const newComment = {
+      id: 'c' + Date.now(),
+      productId,
+      userId: user.email,
+      userName: userProfiles[user.email]?.name || user.name,
+      userProfilePicture: userProfiles[user.email]?.profilePicture || null,
+      text,
+      mentions,
+      status: 'pending', // pending, approved, rejected
+      timestamp: new Date().toISOString(),
+      parentCommentId: null,
+      replies: []
+    };
+
+    setComments(prev => [...prev, newComment]);
+
+    // Add admin notification if admin is mentioned
+    if (adminMentioned) {
+      const notification = {
+        id: 'n' + Date.now(),
+        type: 'mention',
+        commentId: newComment.id,
+        productId,
+        userId: user.email,
+        userName: userProfiles[user.email]?.name || user.name,
+        text: `@admin ${text}`,
+        timestamp: new Date().toISOString(),
+        read: false
+      };
+      setAdminNotifications(prev => [...prev, notification]);
+    }
+
+    showNotification(translations[language]?.commentSubmitted || 'Commentaire soumis pour modération', 'success');
+    return true;
+  }, [user, userProfiles, showNotification, language]);
+
+  const replyToComment = useCallback((parentCommentId, text) => {
+    if (!user) {
+      showNotification(translations[language]?.loginRequired || 'Veuillez vous connecter pour répondre', 'error');
+      return false;
+    }
+
+    const parentComment = comments.find(c => c.id === parentCommentId);
+    if (!parentComment) return false;
+
+    // Extract mentions
+    const mentionRegex = /@(\w+)/g;
+    const mentions = [];
+    let match;
+    while ((match = mentionRegex.exec(text)) !== null) {
+      mentions.push(match[1].toLowerCase());
+    }
+
+    const adminMentioned = mentions.some(m => m === 'admin' || m === 'administrator');
+
+    const reply = {
+      id: 'c' + Date.now(),
+      productId: parentComment.productId,
+      userId: user.email,
+      userName: userProfiles[user.email]?.name || user.name,
+      userProfilePicture: userProfiles[user.email]?.profilePicture || null,
+      text,
+      mentions,
+      status: 'pending',
+      timestamp: new Date().toISOString(),
+      parentCommentId,
+      replies: []
+    };
+
+    setComments(prev => prev.map(c => 
+      c.id === parentCommentId 
+        ? { ...c, replies: [...(c.replies || []), reply] }
+        : c
+    ));
+
+    // Add admin notification if admin is mentioned
+    if (adminMentioned) {
+      const notification = {
+        id: 'n' + Date.now(),
+        type: 'mention',
+        commentId: reply.id,
+        productId: parentComment.productId,
+        userId: user.email,
+        userName: userProfiles[user.email]?.name || user.name,
+        text: `@admin ${text}`,
+        timestamp: new Date().toISOString(),
+        read: false
+      };
+      setAdminNotifications(prev => [...prev, notification]);
+    }
+
+    showNotification(translations[language]?.replySubmitted || 'Réponse soumise pour modération', 'success');
+    return true;
+  }, [user, userProfiles, comments, showNotification, language]);
+
+  const approveComment = useCallback((commentId) => {
+    const updateCommentStatus = (commentList) => {
+      return commentList.map(c => {
+        if (c.id === commentId) {
+          return { ...c, status: 'approved' };
+        }
+        if (c.replies && c.replies.length > 0) {
+          return { ...c, replies: updateCommentStatus(c.replies) };
+        }
+        return c;
+      });
+    };
+
+    setComments(prev => updateCommentStatus(prev));
+    showNotification(translations[language]?.commentApproved || 'Commentaire approuvé', 'success');
+  }, [showNotification, language]);
+
+  const rejectComment = useCallback((commentId) => {
+    const updateCommentStatus = (commentList) => {
+      return commentList.map(c => {
+        if (c.id === commentId) {
+          return { ...c, status: 'rejected' };
+        }
+        if (c.replies && c.replies.length > 0) {
+          return { ...c, replies: updateCommentStatus(c.replies) };
+        }
+        return c;
+      });
+    };
+
+    setComments(prev => updateCommentStatus(prev));
+    showNotification(translations[language]?.commentRejected || 'Commentaire rejeté', 'success');
+  }, [showNotification, language]);
+
+  const replyToMention = useCallback((notificationId, replyText) => {
+    const notification = adminNotifications.find(n => n.id === notificationId);
+    if (!notification) return false;
+
+    // Create a reply comment
+    const reply = {
+      id: 'c' + Date.now(),
+      productId: notification.productId,
+      userId: 'admin',
+      userName: 'Admin',
+      userProfilePicture: null,
+      text: replyText,
+      mentions: [],
+      status: 'approved', // Admin replies are auto-approved
+      timestamp: new Date().toISOString(),
+      parentCommentId: notification.commentId,
+      replies: []
+    };
+
+    // Find and add reply to the comment
+    const addReplyToComment = (commentList) => {
+      return commentList.map(c => {
+        if (c.id === notification.commentId) {
+          return { ...c, replies: [...(c.replies || []), reply] };
+        }
+        if (c.replies && c.replies.length > 0) {
+          return { ...c, replies: addReplyToComment(c.replies) };
+        }
+        return c;
+      });
+    };
+
+    setComments(prev => addReplyToComment(prev));
+
+    // Mark notification as read
+    setAdminNotifications(prev => prev.map(n => 
+      n.id === notificationId ? { ...n, read: true } : n
+    ));
+
+    showNotification(translations[language]?.replySent || 'Réponse envoyée', 'success');
+    return true;
+  }, [adminNotifications, comments, showNotification, language]);
+
+  const updateUserProfile = useCallback((email, updates) => {
+    const updatedProfiles = {
+      ...userProfiles,
+      [email]: {
+        ...userProfiles[email],
+        ...updates
+      }
+    };
+    setUserProfiles(updatedProfiles);
+    saveToStorage('pc-gamer-user-profiles', updatedProfiles);
+
+    // Update user session if it's the current user
+    if (user && user.email === email) {
+      const updatedUser = {
+        ...user,
+        name: updates.name || user.name
+      };
+      setUser(updatedUser);
+      saveToStorage('pc-gamer-user-session', updatedUser);
+    }
+
+    showNotification(translations[language]?.profileUpdated || 'Profil mis à jour', 'success');
+  }, [userProfiles, user, showNotification, language]);
+
+  const markNotificationAsRead = useCallback((notificationId) => {
+    setAdminNotifications(prev => prev.map(n => 
+      n.id === notificationId ? { ...n, read: true } : n
+    ));
+  }, []);
+
   const value = {
     currentPage,
     setCurrentPage,
@@ -441,7 +705,17 @@ export const AppProvider = ({ children }) => {
     currency,
     setCurrency,
     t,
-    formatPrice
+    formatPrice,
+    comments,
+    userProfiles,
+    adminNotifications,
+    addComment,
+    replyToComment,
+    approveComment,
+    rejectComment,
+    replyToMention,
+    updateUserProfile,
+    markNotificationAsRead
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
